@@ -117,7 +117,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ink);margin:2px 0 0}
   <div class="how" style="margin-top:18px;border-top:1px solid var(--rule);padding-top:12px">
     <p><b>What you hear.</b> Mallet notes (left): one per wave crest, louder and higher for bigger waves, on a pentatonic scale. Warm chord (right): the water level in the well, the whole chord gliding down one octave per meter of drop. Low pad (center): the pressure rise in the large fracture, swelling, brightening and rising up to a fifth as water is pumped into it.</p>
     <p><b>Data.</b> Water level: USGS well CH-10B (NWIS site 373930118491602), high-rate record (Clor et al., 2018, version 3.0 of March 2025, doi:10.5066/P96SHLT6). Seismograms: Northern California Earthquake Data Center, vertical component band-passed 0.01–0.1 Hz and converted to strain as 0.46 v/c. Recorded water level is drawn as dots at the gauge's own sample times.</p>
-    <p><b>What runs.</b> The same one-dimensional model as notebook Cell 11 (Eqs 1–7, settled sign): background fracture network with permeability k₀e<sup>Aε</sup> (or, with a saturation strain set, k₀ switching between an open and a closed value) and storage S, a compliant fracture zone of width l and stiffness 1/β at one side, the well 1 m into the network. Solved implicitly every second in your browser. The bottom panel shows the rise in pore pressure in the fracture zone in kPa, with the oscillation averaged out, on a logarithmic scale that starts at 0.01 kPa; the middle panel is in meters and the top in microstrain. The solid line is the fracture zone at the surface, beside the well. The dashed line is the fault zone the paper uses as an example at seismogenic depth, 6 km: the strain the wave has at that depth, doubled because a compliant fault zone concentrates strain, in fractures 10 times less permeable and, by the cubic law, 2.2 times more sensitive to strain. Its pressure stays up for longer. The paper reports the same fit for a well 10 m from the fracture zone and near-boiling water, for which the permeability is 30 times larger and the fracture-zone width 10 times larger than shown here; the water level is identical.</p>
+    <p><b>What runs.</b> The same one-dimensional model as notebook Cell 11 (Eqs 1–7, settled sign): background fracture network with permeability k₀e<sup>Aε</sup> (or, with a saturation strain set, k₀ switching between an open and a closed value) and storage S, a compliant fracture zone of width l and stiffness 1/β at one side, the well 1 m into the network. Solved implicitly every second in your browser. The bottom panel shows the rise in pore pressure in the fracture zone in kPa, with the oscillation averaged out, on a logarithmic scale that starts at 0.01 kPa; the middle panel is in meters and the top in microstrain. The pink line is the fracture zone at the surface, beside the well. The red line is the fault zone the paper uses as an example at seismogenic depth, 6 km: the strain the wave has at that depth, doubled because a compliant fault zone concentrates strain, in fractures 10 times less permeable and, by the cubic law, 2.2 times more sensitive to strain. Its pressure stays up for longer. The paper reports the same fit for a well 10 m from the fracture zone and near-boiling water, for which the permeability is 30 times larger and the fracture-zone width 10 times larger than shown here; the water level is identical.</p>
   </div>
 </div></div>
 
@@ -251,25 +251,26 @@ function draw(){
     if(extra)for(let i=0;i<extra.t.length;i++)if(extra.t[i]>=t0&&extra.t[i]<=t1){lo=Math.min(lo,extra.v[i]);hi=Math.max(hi,extra.v[i])}
     if(k===0){const m=Math.max(Math.abs(lo),Math.abs(hi));lo=-m;hi=m}
     lo=Math.min(lo,0);hi=Math.max(hi,0);if(hi-lo<1e-12){hi+=1;lo-=1}
-    const pad=(hi-lo)*0.08;lo-=pad;hi+=k===0?pad:pad*3.5;   // headroom so the labels clear the curvesconst Y=v=>y0+(hi-v)/(hi-lo)*lh;
+    const pad=(hi-lo)*0.08;lo-=pad;hi+=k===0?pad:pad*2.5;   // headroom so the labels clear the curvesconst Y=v=>y0+(hi-v)/(hi-lo)*lh;
     x.strokeStyle=rule;x.beginPath();x.moveTo(ml,Y(0));x.lineTo(W-mr,Y(0));x.stroke();
     x.save();x.beginPath();x.rect(ml,y0,W-ml-mr,lh);x.clip();
     x.strokeStyle=color;x.lineWidth=k===0?1:1.8;x.beginPath();let st=false;
     const step=Math.max(1,Math.floor(t.length/(W*2)));
     for(let i=0;i<t.length;i+=step){if(t[i]<t0||t[i]>t1)continue;const px=X(t[i]),py=Y(ys[i]);st?x.lineTo(px,py):x.moveTo(px,py);st=true}
     x.stroke();
-    if(dot){x.save();x.setLineDash([6,4]);x.lineWidth=1.5;x.strokeStyle=color;x.beginPath();let s2=false;for(let i=0;i<t.length;i+=step){if(t[i]<t0||t[i]>t1)continue;const px=X(t[i]),py=Y(dot[i]);s2?x.lineTo(px,py):x.moveTo(px,py);s2=true}x.stroke();x.restore()}
+    if(dot){x.save();x.lineWidth=1.8;x.strokeStyle=dot.color;x.beginPath();let s2=false;for(let i=0;i<t.length;i+=step){if(t[i]<t0||t[i]>t1)continue;const px=X(t[i]),py=Y(dot.v[i]);s2?x.lineTo(px,py):x.moveTo(px,py);s2=true}x.stroke();x.restore()}
     if(extra){x.fillStyle=col("--obs");for(let i=0;i<extra.t.length;i++){if(extra.t[i]<t0||extra.t[i]>t1)continue;x.beginPath();x.arc(X(extra.t[i]),Y(extra.v[i]),1.7,0,7);x.fill()}}
     x.restore();
     x.textAlign="left";x.font=`600 ${font}`;x.lineJoin="round";x.strokeStyle=col("--paper");x.lineWidth=5;
     x.strokeText(label,ml+6,y0+10);x.fillStyle=ink;x.fillText(label,ml+6,y0+10);x.font=font;
-    if(legend){let lx=ml+6+x.measureText(label).width*1.08+14;x.font=`600 ${font}`;for(const[txt,c]of legend){x.strokeStyle=col("--paper");x.lineWidth=5;x.strokeText(txt,lx,y0+10);x.fillStyle=c;x.fillText(txt,lx,y0+10);lx+=x.measureText(txt).width+14}x.font=font}
+    if(legend){let lx=W-mr-8;x.font=`600 ${font}`;x.textAlign="right";for(const[txt,c]of legend.slice().reverse()){x.strokeStyle=col("--paper");x.lineWidth=5;x.strokeText(txt,lx,y0+lh-10);x.fillStyle=c;x.fillText(txt,lx,y0+lh-10);lx-=x.measureText(txt).width+16}x.font=font;x.textAlign="left"}
     x.fillStyle=mute;x.textAlign="right";x.fillText(fmt(hi),ml-6,y0+8);x.fillText(fmt(lo),ml-6,y0+lh-8);
   };
   lane(0,res.e.map(v=>v*1e6),col("--strain"),"strain","µε",v=>v.toFixed(2));
   lane(1,res.well,col("--well"),"water level","m",v=>v.toFixed(2),res.obs,null,res.obs?[["model",col("--well")],["data",col("--obs")]]:[["model",col("--well")]]);
   const lg=v=>Math.log10(Math.max(v/1e3,0.01)),fk=v=>{const u=10**v;return u<0.1?u.toFixed(2):u<10?u.toFixed(1):u.toFixed(0)};
-  lane(2,Array.from(res.fracN,lg),col("--frac"),"pore pressure in fracture","kPa",fk,null,Array.from(res.fracD,lg),[["solid: at surface",col("--frac")],["dashed: at depth",col("--frac")]]);
+  const PINK="#f2a3b3",RED="#e03131";
+  lane(2,Array.from(res.fracN,lg),PINK,"pore pressure in fracture","kPa",fk,null,{v:Array.from(res.fracD,lg),color:RED},[["at surface",PINK],[`at ${DEPTH_KM} km depth`,RED]]);
 }
 const ro=new ResizeObserver(draw);ro.observe(fig);
 
