@@ -99,7 +99,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ink);margin:2px 0 0}
         <button data-p="free">Fit to 2019 Ridgecrest</button><button data-p="nosat">Fit without saturation</button><button data-p="tide">Storage from the tide</button><button data-p="none">No rectification</button>
       </div>
       <p class="note" id="pNote"></p>
-      <div class="ctl"><label for="ae">Sensitivity A·ε at 0.33 microstrain <output id="oAe"></output></label><input id="ae" type="range" min="0" max="20" step="0.1"><small>How far the waves open the fractures: permeability grows as e<sup>Aε</sup>. Zero means no rectification.</small></div>
+      <div class="ctl"><label for="ae">Sensitivity A·ε at 0.33 microstrain <output id="oAe"></output></label><input id="ae" type="range" min="0" max="30" step="0.01"><small>How far the waves open the fractures: permeability grows as e<sup>Aε</sup>. Zero means no rectification.</small></div>
       <div class="ctl"><label for="es">Saturation strain <output id="oEs"></output></label><input id="es" type="range" min="-2" max="1" step="0.01"><small>Beyond this strain the permeability stops changing: the fractures are either open or closed. At the right end it never saturates, which is the model in the paper.</small></div>
       <div class="ctl"><label for="k0">Background permeability k₀ <output id="oK0"></output></label><input id="k0" type="range" min="-19" max="-13" step="0.01"></div>
       <div class="ctl"><label for="kf">Fracture-zone stiffness 1/β <output id="oKf"></output></label><input id="kf" type="range" min="9" max="13" step="0.01"><small>Pressure change in the large fracture per unit strain. Larger: the fracture loses more pressure in each dilation than the rock around it.</small></div>
@@ -126,7 +126,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ink);margin:2px 0 0}
 {
 const $=id=>document.getElementById(id);
 const P0={mu:1e-3,alphaB:1,rhog:9810,L:1,FRAC_SIGN:-1};
-const PRE={free:{k0:2.10e-15,ae:16.43,kf:9.17e11,l:3026,S:4.22e-9,es:3.44e-8,note:"Best fit to Ridgecrest with a permeability change that saturates (December 2026): permeability switches between an open and a closed value, a factor of about 5.5 either way, once the strain passes 0.034 microstrain. The drop then grows in proportion to the shaking, and the same parameters predict the drops of the other earthquakes."},
+const PRE={free:{k0:2.15e-15,ae:21.87,kf:1.07e12,l:2946,S:4.84e-9,es:2.6e-8,note:"Best fit to Ridgecrest with a permeability change that saturates (December 2026): permeability switches between an open and a closed value, a factor of about 5.6 either way, once the strain passes 0.026 microstrain. The drop then grows in proportion to the shaking, and the same parameters predict the drops of the other earthquakes."},
   nosat:{k0:2.7e-17,ae:3.5,kf:7.1e11,l:38,S:4.4e-11,note:"Ridgecrest fit with no saturation, as in the draft of November 2026: permeability grows as e^(Aε) without limit."},
   tide:{k0:7.8e-16,ae:4.2,kf:6.5e12,l:772,S:3.0e-9,note:"Storage held at the tidal value (notebook run, Nov 2026): the drop comes late and smooth, with no oscillation."},
   none:{k0:2.7e-17,ae:0,kf:7.1e11,l:38,S:4.4e-11,note:"No rectification: the well oscillates and returns; nothing is pumped."}};
