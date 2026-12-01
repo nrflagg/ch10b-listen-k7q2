@@ -117,7 +117,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ink);margin:2px 0 0}
   <div class="how" style="margin-top:18px;border-top:1px solid var(--rule);padding-top:12px">
     <p><b>What you hear.</b> Mallet notes (left): one per wave crest, louder and higher for bigger waves, on a pentatonic scale. Warm chord (right): the water level in the well, the whole chord gliding down one octave per meter of drop. Low pad (center): the pressure rise in the large fracture, swelling, brightening and rising up to a fifth as water is pumped into it.</p>
     <p><b>Data.</b> Water level: USGS well CH-10B (NWIS site 373930118491602), high-rate record (Clor et al., 2018, version 3.0 of March 2025, doi:10.5066/P96SHLT6). Seismograms: Northern California Earthquake Data Center, vertical component band-passed 0.01–0.1 Hz and converted to strain as 0.46 v/c. Recorded water level is drawn as dots at the gauge's own sample times.</p>
-    <p><b>What runs.</b> The same one-dimensional model as notebook Cell 11 (Eqs 1–7, settled sign): background fracture network with permeability k₀e<sup>Aε</sup> (or, with a saturation strain set, k₀ switching between an open and a closed value) and storage S, a compliant fracture zone of width l and stiffness 1/β at one side, the well 1 m into the network. Solved implicitly every second in your browser. The paper reports the same fit for a well 10 m from the fracture zone and near-boiling water, for which the permeability is 30 times larger and the fracture-zone width 10 times larger than shown here; the water level is identical.</p>
+    <p><b>What runs.</b> The same one-dimensional model as notebook Cell 11 (Eqs 1–7, settled sign): background fracture network with permeability k₀e<sup>Aε</sup> (or, with a saturation strain set, k₀ switching between an open and a closed value) and storage S, a compliant fracture zone of width l and stiffness 1/β at one side, the well 1 m into the network. Solved implicitly every second in your browser. The dotted line is the same model with the strain the wave has at 2 km depth, where the dilatation of a Rayleigh wave is smaller and its short periods are damped, as assumed in the paper. The paper reports the same fit for a well 10 m from the fracture zone and near-boiling water, for which the permeability is 30 times larger and the fracture-zone width 10 times larger than shown here; the water level is identical.</p>
   </div>
 </div></div>
 
@@ -189,10 +189,22 @@ function params(){
   const ae=lin("ae");return Object.assign({},P0,{A:ae/EPS_REF,k0:10**lin("k0"),Kf:10**lin("kf"),l:10**lin("ll"),S:10**lin("ss"),es:lin("es")>=1?0:10**lin("es")*1e-6});
 }
 let rec=null;
+// strain at depth: the dilatation of a Rayleigh wave decays as exp(-0.8475*2*pi*f*z/c) (notebook model_depth_strain)
+const DEPTH_KM=2,_dcache=new WeakMap();
+function depthStrain(e,dt,zkm){
+  if(_dcache.has(e))return _dcache.get(e);
+  const n=e.length,h=Math.floor(n/2),re=new Float64Array(h+1),im=new Float64Array(h+1),out=new Float64Array(n);
+  for(let k=0;k<=h;k++){const w=2*Math.PI*k/n,cw=Math.cos(w),sw=Math.sin(w);let c=1,s=0,a=0,b=0;
+    for(let j=0;j<n;j++){a+=e[j]*c;b-=e[j]*s;const c2=c*cw-s*sw;s=s*cw+c*sw;c=c2}
+    const g=Math.exp(-0.8475*2*Math.PI*(k/(n*dt))*(zkm*1e3)/3500);re[k]=a*g;im[k]=b*g}
+  for(let k=0;k<=h;k++){const w=2*Math.PI*k/n,cw=Math.cos(w),sw=Math.sin(w),m=(k===0||(n%2===0&&k===h))?1:2;let c=1,s=0;
+    for(let j=0;j<n;j++){out[j]+=m*(re[k]*c-im[k]*s);const c2=c*cw-s*sw;s=s*cw+c*sw;c=c2}}
+  for(let j=0;j<n;j++)out[j]/=n;_dcache.set(e,out);return out}
 function compute(){
   rec=current();const p=params();
   const r=run(rec.e,rec.dt,p,$("src").value==="syn"?lin("per"):20);
-  res={t:rec.t,e:rec.e,well:r.well,frac:r.frac,obs:rec.obs};
+  const rd=run(depthStrain(rec.e,rec.dt,DEPTH_KM),rec.dt,p,$("src").value==="syn"?lin("per"):20);
+  res={t:rec.t,e:rec.e,well:r.well,frac:r.frac,fracD:rd.frac,obs:rec.obs};
   // readouts: "after" = 10 min after the strain falls below 5 % of its peak
   let pk=0,ie=0;for(const v of rec.e)pk=Math.max(pk,Math.abs(v));
   for(let i=0;i<rec.e.length;i++)if(Math.abs(rec.e[i])>0.05*pk)ie=i;
@@ -230,7 +242,7 @@ function draw(){
   // time grid
   x.strokeStyle=gr;x.lineWidth=1;x.fillStyle=mute;x.textAlign="center";
   for(let m=Math.ceil(t0/300)*5;m*60<=t1;m+=5){const px=X(m*60);x.beginPath();x.moveTo(px,mt);x.lineTo(px,H-mb);x.stroke();if(W>=520||m%10===0)x.fillText(m===0?"0 min":`${m}`,px,H-mb/2)}
-  const lane=(k,ys,color,label,unit,fmt,extra)=>{
+  const lane=(k,ys,color,label,unit,fmt,extra,dot)=>{
     const y0=mt+k*(lh+gap);let lo=Infinity,hi=-Infinity;
     for(let i=0;i<t.length;i++)if(t[i]>=t0&&t[i]<=t1){lo=Math.min(lo,ys[i]);hi=Math.max(hi,ys[i])}
     if(extra)for(let i=0;i<extra.t.length;i++)if(extra.t[i]>=t0&&extra.t[i]<=t1){lo=Math.min(lo,extra.v[i]);hi=Math.max(hi,extra.v[i])}
@@ -243,6 +255,7 @@ function draw(){
     const step=Math.max(1,Math.floor(t.length/(W*2)));
     for(let i=0;i<t.length;i+=step){if(t[i]<t0||t[i]>t1)continue;const px=X(t[i]),py=Y(ys[i]);st?x.lineTo(px,py):x.moveTo(px,py);st=true}
     x.stroke();
+    if(dot){x.save();x.setLineDash([2,3]);x.lineWidth=1.3;x.strokeStyle=ink;x.beginPath();let s2=false;for(let i=0;i<t.length;i+=step){if(t[i]<t0||t[i]>t1)continue;const px=X(t[i]),py=Y(dot[i]);s2?x.lineTo(px,py):x.moveTo(px,py);s2=true}x.stroke();x.restore()}
     if(extra){x.fillStyle=col("--obs");for(let i=0;i<extra.t.length;i++){if(extra.t[i]<t0||extra.t[i]>t1)continue;x.beginPath();x.arc(X(extra.t[i]),Y(extra.v[i]),1.7,0,7);x.fill()}}
     x.restore();
     x.textAlign="left";x.font=`600 ${font}`;x.lineJoin="round";x.strokeStyle=col("--paper");x.lineWidth=5;
@@ -251,7 +264,7 @@ function draw(){
   };
   lane(0,res.e.map(v=>v*1e6),col("--strain"),"strain","µε",v=>v.toFixed(2));
   lane(1,res.well,col("--well"),res.obs?"water level in the well, model line, recorded dots (m)":"water level in the well (m)","m",v=>v.toFixed(2),res.obs);
-  lane(2,Array.from(res.frac,v=>v/1e3),col("--frac"),"pressure rise in the large fracture (kPa)","kPa",v=>Math.abs(v)<10?v.toFixed(2):v.toFixed(0));
+  lane(2,Array.from(res.frac,v=>v/1e3),col("--frac"),"pressure rise in the large fracture (kPa); dotted: the same fracture at 2 km depth","kPa",v=>Math.abs(v)<10?v.toFixed(2):v.toFixed(0),null,res.fracD?Array.from(res.fracD,v=>v/1e3):null);
 }
 const ro=new ResizeObserver(draw);ro.observe(fig);
 
