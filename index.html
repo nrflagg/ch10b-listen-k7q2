@@ -117,7 +117,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--ink);margin:2px 0 0}
   <div class="how" style="margin-top:18px;border-top:1px solid var(--rule);padding-top:12px">
     <p><b>What you hear.</b> Mallet notes (left): one per wave crest, louder and higher for bigger waves, on a pentatonic scale. Warm chord (right): the water level in the well, the whole chord gliding down one octave per meter of drop. Low pad (center): the pressure rise in the large fracture, swelling, brightening and rising up to a fifth as water is pumped into it.</p>
     <p><b>Data.</b> Water level: USGS well CH-10B (NWIS site 373930118491602), high-rate record (Clor et al., 2018, version 3.0 of March 2025, doi:10.5066/P96SHLT6). Seismograms: Northern California Earthquake Data Center, vertical component band-passed 0.01–0.1 Hz and converted to strain as 0.46 v/c. Recorded water level is drawn as dots at the gauge's own sample times.</p>
-    <p><b>What runs.</b> The same one-dimensional model as notebook Cell 11 (Eqs 1–7, settled sign): background fracture network with permeability k₀e<sup>Aε</sup> (or, with a saturation strain set, k₀ switching between an open and a closed value) and storage S, a compliant fracture zone of width l and stiffness 1/β at one side, the well 1 m into the network. Solved implicitly every second in your browser. The bottom panel shows the pressure rise in the fracture zone with the oscillation averaged out, on a logarithmic scale that starts at 0.01 kPa. The dashed line is the fault zone the paper uses as an example at seismogenic depth, 6 km: the strain the wave has at that depth, doubled because a compliant fault zone concentrates strain, in fractures 10 times less permeable and, by the cubic law, 2.2 times more sensitive to strain. Its pressure stays up for longer. The paper reports the same fit for a well 10 m from the fracture zone and near-boiling water, for which the permeability is 30 times larger and the fracture-zone width 10 times larger than shown here; the water level is identical.</p>
+    <p><b>What runs.</b> The same one-dimensional model as notebook Cell 11 (Eqs 1–7, settled sign): background fracture network with permeability k₀e<sup>Aε</sup> (or, with a saturation strain set, k₀ switching between an open and a closed value) and storage S, a compliant fracture zone of width l and stiffness 1/β at one side, the well 1 m into the network. Solved implicitly every second in your browser. The bottom panel shows the rise in pore pressure in the fracture zone in kPa, with the oscillation averaged out, on a logarithmic scale that starts at 0.01 kPa; the middle panel is in meters and the top in microstrain. The solid line is the fracture zone at the surface, beside the well. The dashed line is the fault zone the paper uses as an example at seismogenic depth, 6 km: the strain the wave has at that depth, doubled because a compliant fault zone concentrates strain, in fractures 10 times less permeable and, by the cubic law, 2.2 times more sensitive to strain. Its pressure stays up for longer. The paper reports the same fit for a well 10 m from the fracture zone and near-boiling water, for which the permeability is 30 times larger and the fracture-zone width 10 times larger than shown here; the water level is identical.</p>
   </div>
 </div></div>
 
@@ -245,7 +245,7 @@ function draw(){
   // time grid
   x.strokeStyle=gr;x.lineWidth=1;x.fillStyle=mute;x.textAlign="center";
   for(let m=Math.ceil(t0/300)*5;m*60<=t1;m+=5){const px=X(m*60);x.beginPath();x.moveTo(px,mt);x.lineTo(px,H-mb);x.stroke();if(W>=520||m%10===0)x.fillText(m===0?"0 min":`${m}`,px,H-mb/2)}
-  const lane=(k,ys,color,label,unit,fmt,extra,dot)=>{
+  const lane=(k,ys,color,label,unit,fmt,extra,dot,legend)=>{
     const y0=mt+k*(lh+gap);let lo=Infinity,hi=-Infinity;
     for(let i=0;i<t.length;i++)if(t[i]>=t0&&t[i]<=t1){lo=Math.min(lo,ys[i]);hi=Math.max(hi,ys[i])}
     if(extra)for(let i=0;i<extra.t.length;i++)if(extra.t[i]>=t0&&extra.t[i]<=t1){lo=Math.min(lo,extra.v[i]);hi=Math.max(hi,extra.v[i])}
@@ -263,12 +263,13 @@ function draw(){
     x.restore();
     x.textAlign="left";x.font=`600 ${font}`;x.lineJoin="round";x.strokeStyle=col("--paper");x.lineWidth=5;
     x.strokeText(label,ml+6,y0+10);x.fillStyle=ink;x.fillText(label,ml+6,y0+10);x.font=font;
+    if(legend){let lx=ml+6+x.measureText(label).width*1.08+14;x.font=`600 ${font}`;for(const[txt,c]of legend){x.strokeStyle=col("--paper");x.lineWidth=5;x.strokeText(txt,lx,y0+10);x.fillStyle=c;x.fillText(txt,lx,y0+10);lx+=x.measureText(txt).width+14}x.font=font}
     x.fillStyle=mute;x.textAlign="right";x.fillText(fmt(hi),ml-6,y0+8);x.fillText(fmt(lo),ml-6,y0+lh-8);
   };
   lane(0,res.e.map(v=>v*1e6),col("--strain"),"strain","µε",v=>v.toFixed(2));
-  lane(1,res.well,col("--well"),res.obs?"water level in the well, model line, recorded dots (m)":"water level in the well (m)","m",v=>v.toFixed(2),res.obs);
+  lane(1,res.well,col("--well"),"water level","m",v=>v.toFixed(2),res.obs,null,res.obs?[["model",col("--well")],["data",col("--obs")]]:[["model",col("--well")]]);
   const lg=v=>Math.log10(Math.max(v/1e3,0.01)),fk=v=>{const u=10**v;return u<0.1?u.toFixed(2):u<10?u.toFixed(1):u.toFixed(0)};
-  lane(2,Array.from(res.fracN,lg),col("--frac"),"pressure rise in the fracture, waves averaged out (kPa, log scale); dashed: a tight fault zone at seismogenic depth (6 km)","kPa",fk,null,Array.from(res.fracD,lg));
+  lane(2,Array.from(res.fracN,lg),col("--frac"),"pore pressure in fracture","kPa",fk,null,Array.from(res.fracD,lg),[["solid: at surface",col("--frac")],["dashed: at depth",col("--frac")]]);
 }
 const ro=new ResizeObserver(draw);ro.observe(fig);
 
