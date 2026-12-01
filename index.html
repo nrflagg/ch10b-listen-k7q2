@@ -266,11 +266,11 @@ function draw(){
     if(legend){let lx=W-mr-8;x.font=`600 ${font}`;x.textAlign="right";for(const[txt,c]of legend.slice().reverse()){x.strokeStyle=col("--paper");x.lineWidth=5;x.strokeText(txt,lx,y0+lh-10);x.fillStyle=c;x.fillText(txt,lx,y0+lh-10);lx-=x.measureText(txt).width+16}x.font=font;x.textAlign="left"}
     x.fillStyle=mute;x.textAlign="right";x.fillText(fmt(hi),ml-6,y0+8);x.fillText(fmt(lo),ml-6,y0+lh-8);
   };
-  lane(0,res.e.map(v=>v*1e6),col("--strain"),"strain","µε",v=>v.toFixed(2));
-  lane(1,res.well,col("--well"),"water level","m",v=>v.toFixed(2),res.obs,null,res.obs?[["model",col("--well")],["data",col("--obs")]]:[["model",col("--well")]]);
+  lane(0,res.e.map(v=>v*1e6),col("--strain"),"strain (microstrain)","µε",v=>v.toFixed(2));
+  lane(1,res.well,col("--well"),"water level (m)","m",v=>v.toFixed(2),res.obs,null,res.obs?[["model",col("--well")],["data",col("--obs")]]:[["model",col("--well")]]);
   const lg=v=>Math.log10(Math.max(v/1e3,0.01)),fk=v=>{const u=10**v;return u<0.1?u.toFixed(2):u<10?u.toFixed(1):u.toFixed(0)};
   const PINK="#f2a3b3",RED="#e03131";
-  lane(2,Array.from(res.fracN,lg),PINK,"pore pressure in fracture","kPa",fk,null,{v:Array.from(res.fracD,lg),color:RED},[["at surface",PINK],[`at ${DEPTH_KM} km depth`,RED]]);
+  lane(2,Array.from(res.fracN,lg),PINK,"pore pressure in fracture (kPa)","kPa",fk,null,{v:Array.from(res.fracD,lg),color:RED},[["at surface",PINK],[`at ${DEPTH_KM} km depth`,RED]]);
 }
 const ro=new ResizeObserver(draw);ro.observe(fig);
 
